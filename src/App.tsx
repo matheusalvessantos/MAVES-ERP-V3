@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Box, Menu } from 'lucide-react';
+import { Menu } from 'lucide-react';
+import { AppearanceModal } from './components/AppearanceModal';
 import { CloudHistoryModal } from './components/CloudHistoryModal';
 import { LockScreen } from './components/LockScreen';
 import { SecurityModal } from './components/SecurityModal';
@@ -10,12 +11,14 @@ import { CalculadoraPage } from './pages/CalculadoraPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { EstoquePage } from './pages/EstoquePage';
 import { FinanceiroPage } from './pages/FinanceiroPage';
+import { ImpressorasPage } from './pages/ImpressorasPage';
 import { KanbanPage } from './pages/KanbanPage';
 import { MateriaisPage } from './pages/MateriaisPage';
 import { ModelosPage } from './pages/ModelosPage';
 import { OrcamentosPage } from './pages/OrcamentosPage';
 import { PedidosPage } from './pages/PedidosPage';
 import { isUserAuthenticated, lockSystem } from './services/auth';
+import { MAVES_LOGO_URL } from './services/brandTheme';
 import { ErpProvider, useErp } from './services/storage';
 
 const ErpShell: React.FC = () => {
@@ -26,6 +29,7 @@ const ErpShell: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [cloudHistoryOpen, setCloudHistoryOpen] = useState(false);
   const [securityOpen, setSecurityOpen] = useState(false);
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
 
   const handleLock = () => {
     lockSystem();
@@ -61,6 +65,8 @@ const ErpShell: React.FC = () => {
         return <EstoquePage />;
       case 'materiais':
         return <MateriaisPage />;
+      case 'impressoras':
+        return <ImpressorasPage />;
       case 'modelos':
         return <ModelosPage />;
       default:
@@ -81,9 +87,11 @@ const ErpShell: React.FC = () => {
           >
             <Menu className="w-5 h-5" />
           </button>
-          <div className="w-7 h-7 rounded-lg bg-[var(--brand-primary)] text-white flex items-center justify-center">
-            <Box className="w-4 h-4" />
-          </div>
+          <img
+            src={MAVES_LOGO_URL}
+            alt="Maves Studio 3D"
+            className="w-8 h-8 rounded-full object-cover ring-1 ring-slate-200/80 dark:ring-slate-700/80"
+          />
           <span className="font-bold text-sm tracking-tight text-slate-900 dark:text-slate-50">
             Maves Studio 3D
           </span>
@@ -98,6 +106,7 @@ const ErpShell: React.FC = () => {
         onCloseMobile={() => setMobileMenuOpen(false)}
         onOpenCloudHistory={() => setCloudHistoryOpen(true)}
         onOpenSecurity={() => setSecurityOpen(true)}
+        onOpenAppearance={() => setAppearanceOpen(true)}
         onLockSystem={handleLock}
       />
 
@@ -107,6 +116,10 @@ const ErpShell: React.FC = () => {
       </main>
 
       {/* MODAIS DO SISTEMA */}
+      <AppearanceModal
+        open={appearanceOpen}
+        onClose={() => setAppearanceOpen(false)}
+      />
       <CloudHistoryModal
         open={cloudHistoryOpen}
         onClose={() => setCloudHistoryOpen(false)}

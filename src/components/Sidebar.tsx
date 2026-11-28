@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   Archive,
   BarChart3,
-  Box,
   Briefcase,
   Calculator,
   ChevronDown,
@@ -18,8 +17,10 @@ import {
   Lock,
   Moon,
   Package,
+  Palette,
   PanelLeftClose,
   PanelLeftOpen,
+  Printer,
   RefreshCw,
   Settings,
   Sun,
@@ -27,6 +28,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
+import { MAVES_LOGO_URL } from '../services/brandTheme';
 import { useErp } from '../services/storage';
 import { ActiveTab } from '../types/erp';
 
@@ -37,6 +39,7 @@ interface SidebarProps {
   onCloseMobile: () => void;
   onOpenCloudHistory: () => void;
   onOpenSecurity: () => void;
+  onOpenAppearance: () => void;
   onLockSystem: () => void;
 }
 
@@ -47,9 +50,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
   onOpenCloudHistory,
   onOpenSecurity,
+  onOpenAppearance,
   onLockSystem,
 }) => {
-  const { activeTab, setActiveTab, data, theme, setTheme, syncStatus } = useErp();
+  const { activeTab, setActiveTab, data, impressoras, theme, setTheme, syncStatus } = useErp();
 
   const [openGroups, setOpenGroups] = useState({
     gestao: true,
@@ -124,9 +128,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={() => navigate('dashboard')}
               className="flex items-center gap-2.5 min-w-0 cursor-pointer"
             >
-              <div className="w-8 h-8 rounded-lg bg-[var(--brand-primary)] text-white flex items-center justify-center shrink-0">
-                <Box className="w-4 h-4" />
-              </div>
+              <img
+                src={MAVES_LOGO_URL}
+                alt="Maves Studio 3D"
+                className="w-9 h-9 rounded-full object-cover shrink-0 ring-1 ring-slate-200/80 dark:ring-slate-700/80 shadow-xs"
+              />
               <span className="font-bold text-sm tracking-tight text-slate-900 dark:text-slate-50 truncate">
                 Maves Studio 3D
               </span>
@@ -137,10 +143,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={onToggleCollapse}
-              className="w-9 h-9 rounded-lg bg-[var(--brand-primary)] text-white flex items-center justify-center cursor-pointer"
+              className="w-9 h-9 rounded-full overflow-hidden flex items-center justify-center ring-1 ring-slate-200/80 dark:ring-slate-700/80 shadow-xs cursor-pointer"
               title="Expandir menu"
             >
-              <Box className="w-4 h-4" />
+              <img
+                src={MAVES_LOGO_URL}
+                alt="Maves Studio 3D"
+                className="w-full h-full object-cover"
+              />
             </button>
           ) : (
             <div className="flex items-center gap-1">
@@ -255,6 +265,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 { id: 'analises' as ActiveTab, label: 'Análises', icon: BarChart3 },
                 { id: 'estoque' as ActiveTab, label: 'Filamentos', icon: Layers },
                 { id: 'materiais' as ActiveTab, label: 'Insumos Diretos', icon: Wrench },
+                { id: 'impressoras' as ActiveTab, label: 'Impressoras', icon: Printer },
                 { id: 'modelos' as ActiveTab, label: 'Modelos Salvos', icon: Archive },
               ].map((item) => {
                 const Icon = item.icon;
@@ -275,6 +286,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </button>
                 );
               })}
+              <button
+                type="button"
+                onClick={onOpenAppearance}
+                title="Aparência / Cores"
+                className="w-10 h-10 rounded-xl flex items-center justify-center text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <Palette className="w-4 h-4" />
+              </button>
               <button
                 type="button"
                 onClick={onOpenCloudHistory}
@@ -387,6 +406,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         count: data.materiaisDiretos.length,
                       },
                       {
+                        id: 'impressoras' as ActiveTab,
+                        label: 'Impressoras',
+                        icon: Printer,
+                        count: impressoras.length,
+                      },
+                      {
                         id: 'modelos' as ActiveTab,
                         label: 'Modelos Salvos',
                         icon: Archive,
@@ -437,6 +462,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </button>
                 {openGroups.sistema && (
                   <div className="mt-1 pl-3 space-y-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onOpenAppearance();
+                        onCloseMobile();
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-slate-100 cursor-pointer"
+                    >
+                      <Palette className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">Aparência / Cores</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => {

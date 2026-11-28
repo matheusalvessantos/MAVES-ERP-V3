@@ -157,6 +157,7 @@ export async function saveMainDocument(
       faturamento: state.faturamento,
       historicoFalhas: state.historicoFalhas,
       catalogoProdutos: state.catalogoProdutos,
+      ...(state.impressoras ? { impressoras: state.impressoras } : {}),
       atualizadoEm: new Date().toISOString(),
     });
 

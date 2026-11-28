@@ -39,7 +39,7 @@ import { useErp } from '../services/storage';
 import { PeriodFilterState } from '../types/erp';
 
 export const AnalisesPage: React.FC = () => {
-  const { data } = useErp();
+  const { data, brandColor } = useErp();
 
   const now = new Date();
   const [period, setPeriod] = useState<PeriodFilterState>({
@@ -220,7 +220,7 @@ export const AnalisesPage: React.FC = () => {
                     type="monotone"
                     dataKey="receita"
                     name="Receita"
-                    stroke="#F97316"
+                    stroke={brandColor}
                     strokeWidth={2.5}
                     dot={{ r: 3 }}
                   />
@@ -266,7 +266,7 @@ export const AnalisesPage: React.FC = () => {
                       backgroundColor: 'var(--bg-surface)',
                     }}
                   />
-                  <Bar dataKey="pedidos" name="Pedidos" fill="#F97316" radius={[6, 6, 0, 0]} maxBarSize={44} />
+                  <Bar dataKey="pedidos" name="Pedidos" fill={brandColor} radius={[6, 6, 0, 0]} maxBarSize={44} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

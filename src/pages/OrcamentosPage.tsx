@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
+  Calculator,
   Copy,
   DollarSign,
+  FileDown,
   FileText,
   FolderKanban,
   Plus,
@@ -13,6 +15,7 @@ import {
 } from 'lucide-react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { KpiCard } from '../components/KpiCard';
+import { QuoteProposalModal } from '../components/QuoteProposalModal';
 import {
   buildQuoteWhatsAppText,
   calculateChannelFee,
@@ -51,6 +54,18 @@ export const OrcamentosPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState('todos');
   const [search, setSearch] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<Orcamento | null>(null);
+  const [proposalModalOpen, setProposalModalOpen] = useState(false);
+  const [proposalTarget, setProposalTarget] = useState<Orcamento | null>(null);
+
+  const openNewProposal = () => {
+    setProposalTarget(null);
+    setProposalModalOpen(true);
+  };
+
+  const openProposalForQuote = (orc: Orcamento) => {
+    setProposalTarget(orc);
+    setProposalModalOpen(true);
+  };
 
   const filteredQuotes = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -119,14 +134,24 @@ export const OrcamentosPage: React.FC = () => {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('calculadora')}
-          className="btn-brand px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Novo Orçamento</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setActiveTab('calculadora')}
+            className="px-3.5 py-2 rounded-xl text-xs font-medium surface-card text-slate-700 dark:text-slate-200 hover:border-[var(--brand-primary)] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+          >
+            <Calculator className="w-3.5 h-3.5" />
+            <span>Via Calculadora</span>
+          </button>
+          <button
+            type="button"
+            onClick={openNewProposal}
+            className="btn-brand px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Novo Orçamento (PDF / Imagem)</span>
+          </button>
+        </div>
       </header>
 
       {/* KPIS */}
@@ -208,7 +233,7 @@ export const OrcamentosPage: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => setActiveTab('calculadora')}
+            onClick={openNewProposal}
             className="btn-brand px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -415,14 +440,24 @@ export const OrcamentosPage: React.FC = () => {
 
                 {/* AÇÕES */}
                 <div className="pt-3 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
-                  <button
-                    type="button"
-                    onClick={() => void handleCopyWhatsApp(orc)}
-                    className="px-3.5 py-2 rounded-xl text-xs font-medium border border-[var(--border-subtle)] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>Copiar WhatsApp (Preço Real)</span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openProposalForQuote(orc)}
+                      className="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-slate-800 text-white hover:bg-slate-700 dark:bg-slate-200 dark:text-slate-900 dark:hover:bg-slate-300 inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <FileDown className="w-3.5 h-3.5" />
+                      <span>Proposta PDF / Imagem</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyWhatsApp(orc)}
+                      className="px-3.5 py-2 rounded-xl text-xs font-medium border border-[var(--border-subtle)] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>Copiar WhatsApp</span>
+                    </button>
+                  </div>
 
                   {jaNoKanban ? (
                     <button
@@ -454,6 +489,15 @@ export const OrcamentosPage: React.FC = () => {
           })}
         </div>
       )}
+
+      <QuoteProposalModal
+        open={proposalModalOpen}
+        initialQuote={proposalTarget}
+        onClose={() => {
+          setProposalModalOpen(false);
+          setProposalTarget(null);
+        }}
+      />
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

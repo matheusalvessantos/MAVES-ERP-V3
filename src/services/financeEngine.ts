@@ -59,31 +59,57 @@ export function formatMonthShort(yearMonth: string): string {
 export function parseFlexibleDate(dateStr?: string, mesStr?: string): Date | null {
   if (dateStr) {
     const trimmed = dateStr.trim();
-    // DD/MM/YYYY
-    const brMatch = trimmed.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+    // DD/MM/YYYY ou D/M/YYYY (com ou sem hora)
+    const brMatch = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
     if (brMatch) {
-      return new Date(Number(brMatch[3]), Number(brMatch[2]) - 1, Number(brMatch[1]));
+      const day = Number(brMatch[1]);
+      const month = Number(brMatch[2]);
+      const year = Number(brMatch[3]);
+      if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+        return new Date(year, month - 1, day);
+      }
     }
-    // YYYY-MM-DD
-    const isoMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    // YYYY-MM-DD (ou ISO timestamp)
+    const isoMatch = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
     if (isoMatch) {
-      return new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
+      const year = Number(isoMatch[1]);
+      const month = Number(isoMatch[2]);
+      const day = Number(isoMatch[3]);
+      if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+        return new Date(year, month - 1, day);
+      }
     }
   }
   if (mesStr) {
-    const mMatch = mesStr.trim().match(/^(\d{4})-(\d{2})/);
+    const mMatch = mesStr.trim().match(/^(\d{4})-(\d{1,2})/);
     if (mMatch) {
-      return new Date(Number(mMatch[1]), Number(mMatch[2]) - 1, 15);
+      const year = Number(mMatch[1]);
+      const month = Number(mMatch[2]);
+      if (month >= 1 && month <= 12) {
+        return new Date(year, month - 1, 15);
+      }
     }
   }
   return null;
 }
 
 export function extractYearMonth(dateStr?: string, mesStr?: string): string {
-  if (mesStr && /^\d{4}-\d{2}$/.test(mesStr)) return mesStr;
-  const parsed = parseFlexibleDate(dateStr, mesStr);
-  if (!parsed) return '2026-09';
-  return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}`;
+  // Prioriza sempre a data real do lançamento (DD/MM/YYYY ou YYYY-MM-DD),
+  // evitando que registros antigos com mes="2026-09" fiquem presos em setembro.
+  const parsedFromDate = parseFlexibleDate(dateStr);
+  if (parsedFromDate) {
+    return `${parsedFromDate.getFullYear()}-${String(parsedFromDate.getMonth() + 1).padStart(2, '0')}`;
+  }
+  if (mesStr) {
+    const mMatch = mesStr.trim().match(/^(\d{4})-(\d{1,2})/);
+    if (mMatch) {
+      const month = Number(mMatch[2]);
+      if (month >= 1 && month <= 12) {
+        return `${mMatch[1]}-${String(month).padStart(2, '0')}`;
+      }
+    }
+  }
+  return '';
 }
 
 export function matchesPeriod(
@@ -94,6 +120,7 @@ export function matchesPeriod(
   if (filter.mode === 'total') return true;
 
   const ym = extractYearMonth(dateStr, mesStr);
+  if (!ym) return false;
   const [yStr, mStr] = ym.split('-');
   const y = Number(yStr);
   const m = Number(mStr);
@@ -234,10 +261,10 @@ export function computeMonthlySeries(
   const map = new Map<string, MonthlyChartPoint>();
 
   for (const item of filtered) {
-    const ym = extractYearMonth(item.data, item.mes);
+    const ym = extractYearMonth(item.data, item.mes) || 'sem-data';
     const existing = map.get(ym) || {
       mes: ym,
-      label: formatMonthShort(ym),
+      label: ym === 'sem-data' ? 'Sem data' : formatMonthShort(ym),
       receita: 0,
       lucro: 0,
       custos: 0,

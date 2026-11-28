@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { AlertCircle, ArrowRight, Box, Eye, EyeOff, Lock } from 'lucide-react';
+import { AlertCircle, ArrowRight, Eye, EyeOff, Lock } from 'lucide-react';
 import { unlockSystem } from '../services/auth';
+import { MAVES_LOGO_URL } from '../services/brandTheme';
 
 interface LockScreenProps {
   onUnlocked: () => void;
@@ -32,9 +33,11 @@ export const LockScreen: React.FC<LockScreenProps> = ({ onUnlocked }) => {
     <div className="fixed inset-0 z-50 bg-[var(--bg-canvas)] flex items-center justify-center p-4">
       <div className="surface-card rounded-2xl max-w-md w-full p-8 space-y-6 shadow-xl">
         <div className="flex flex-col items-center text-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-[var(--brand-primary)] text-white flex items-center justify-center shadow-sm">
-            <Box className="w-6 h-6" />
-          </div>
+          <img
+            src={MAVES_LOGO_URL}
+            alt="Maves Studio 3D"
+            className="w-16 h-16 rounded-full object-cover shadow-md ring-1 ring-slate-200 dark:ring-slate-700"
+          />
           <div>
             <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
               Maves Studio 3D

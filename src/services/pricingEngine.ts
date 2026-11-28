@@ -2,39 +2,52 @@ import {
   CanalVenda,
   ComboItem,
   FilamentoEstoque,
-  ImpressoraId,
+  ImpressoraConfig,
   Orcamento,
 } from '../types/erp';
 
 export interface PrinterSpec {
-  id: ImpressoraId;
+  id: string;
   nome: string;
   potenciaW: number;
+  valorMaquina: number;
+  vidaUtilH: number;
   depreciacaoHora: number;
+  observacao?: string;
 }
 
-export const PRINTERS: Record<ImpressoraId, PrinterSpec> = {
+export const PRINTERS: Record<'k1c' | 'hi' | 'kobra_x', PrinterSpec> = {
   k1c: {
     id: 'k1c',
     nome: 'Creality K1C',
     potenciaW: 180,
+    valorMaquina: 4500,
+    vidaUtilH: 3600,
     depreciacaoHora: 1.25,
+    observacao: 'CoreXY fechada alta velocidade',
   },
   hi: {
     id: 'hi',
     nome: 'Creality HI',
     potenciaW: 130,
+    valorMaquina: 2550,
+    vidaUtilH: 3000,
     depreciacaoHora: 0.85,
+    observacao: 'Multicolor CFS / baixo consumo',
   },
   kobra_x: {
     id: 'kobra_x',
     nome: 'Anycubic Kobra X',
     potenciaW: 150,
+    valorMaquina: 3300,
+    vidaUtilH: 3000,
     depreciacaoHora: 1.1,
+    observacao: 'FDM alta precisão',
   },
 };
 
 export const PRINTER_LIST: PrinterSpec[] = Object.values(PRINTERS);
+export const DEFAULT_IMPRESSORAS: ImpressoraConfig[] = PRINTER_LIST.map((p) => ({ ...p }));
 
 export interface SalesChannelSpec {
   id: CanalVenda;
@@ -94,11 +107,66 @@ export const PAINTING_PRESETS = [
 
 export const SAFETY_FACTOR = 1.07;
 
-export function getPrinterSpec(idOrName: string): PrinterSpec {
-  if (idOrName === 'k1c' || idOrName.toLowerCase().includes('k1c')) return PRINTERS.k1c;
-  if (idOrName === 'kobra_x' || idOrName.toLowerCase().includes('kobra')) return PRINTERS.kobra_x;
-  if (idOrName === 'hi' || idOrName.toLowerCase().includes('hi')) return PRINTERS.hi;
-  return PRINTERS.k1c;
+export function getPrinterSpec(
+  idOrName: string,
+  customPrinters?: ImpressoraConfig[]
+): PrinterSpec {
+  const query = (idOrName || '').trim().toLowerCase();
+  const pool =
+    customPrinters && customPrinters.length > 0 ? customPrinters : DEFAULT_IMPRESSORAS;
+
+  const exact = pool.find(
+    (p) => p.id.toLowerCase() === query || p.nome.toLowerCase() === query
+  );
+  if (exact) {
+    return {
+      id: exact.id,
+      nome: exact.nome,
+      potenciaW: Number(exact.potenciaW) || 150,
+      valorMaquina: Number(exact.valorMaquina) || 0,
+      vidaUtilH: Number(exact.vidaUtilH) || 5000,
+      depreciacaoHora:
+        typeof exact.depreciacaoHora === 'number' && exact.depreciacaoHora >= 0
+          ? exact.depreciacaoHora
+          : exact.vidaUtilH > 0
+          ? exact.valorMaquina / exact.vidaUtilH
+          : 0,
+      observacao: exact.observacao,
+    };
+  }
+
+  const partial = pool.find((p) => query && p.nome.toLowerCase().includes(query));
+  if (partial) {
+    return {
+      id: partial.id,
+      nome: partial.nome,
+      potenciaW: Number(partial.potenciaW) || 150,
+      valorMaquina: Number(partial.valorMaquina) || 0,
+      vidaUtilH: Number(partial.vidaUtilH) || 5000,
+      depreciacaoHora:
+        typeof partial.depreciacaoHora === 'number' && partial.depreciacaoHora >= 0
+          ? partial.depreciacaoHora
+          : partial.vidaUtilH > 0
+          ? partial.valorMaquina / partial.vidaUtilH
+          : 0,
+      observacao: partial.observacao,
+    };
+  }
+
+  if (query.includes('k1c')) return PRINTERS.k1c;
+  if (query.includes('kobra')) return PRINTERS.kobra_x;
+  if (query.includes('hi')) return PRINTERS.hi;
+  return pool[0]
+    ? {
+        id: pool[0].id,
+        nome: pool[0].nome,
+        potenciaW: Number(pool[0].potenciaW) || 150,
+        valorMaquina: Number(pool[0].valorMaquina) || 0,
+        vidaUtilH: Number(pool[0].vidaUtilH) || 5000,
+        depreciacaoHora: Number(pool[0].depreciacaoHora) || 0,
+        observacao: pool[0].observacao,
+      }
+    : PRINTERS.k1c;
 }
 
 export function getChannelSpec(canal: string): SalesChannelSpec {
@@ -126,6 +194,7 @@ export interface PricingInput {
   filamentos: { filamentoId: string; massaG: number }[];
   materiais: { qtd: number; custoUnitario: number }[];
   estoque: FilamentoEstoque[];
+  impressoras?: ImpressoraConfig[];
 }
 
 export interface PricingResult {
@@ -168,7 +237,7 @@ export function calculatePricing(input: PricingInput): PricingResult {
   const taxaPinturaUnit = Math.max(0, Number(input.taxaPinturaUnit) || 0);
   const margem = Math.min(95, Math.max(0, Number(input.margem) || 0));
 
-  const printer = getPrinterSpec(input.impressora);
+  const printer = getPrinterSpec(input.impressora, input.impressoras);
   const channel = getChannelSpec(input.canal);
 
   let massaTotal = 0;
@@ -248,7 +317,8 @@ export interface ComboSummaryResult {
 export function calculateComboSummary(
   items: ComboItem[],
   canal: string,
-  margem: number
+  margem: number,
+  impressoras?: ImpressoraConfig[]
 ): ComboSummaryResult {
   let totalCusto = 0;
   let totalTempoH = 0;
@@ -272,7 +342,7 @@ export function calculateComboSummary(
       0
     );
     const tempoH = (c.horas || 0) + (c.minutos || 0) / 60;
-    const printer = getPrinterSpec(c.impressora || 'k1c');
+    const printer = getPrinterSpec(c.impressora || 'k1c', impressoras);
     const tarifa = c.tarifa ?? 0.92;
     const custoEnergia = (printer.potenciaW / 1000) * tarifa * tempoH;
     const custoDep = printer.depreciacaoHora * tempoH;

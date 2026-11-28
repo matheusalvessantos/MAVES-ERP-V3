@@ -22,7 +22,6 @@ import {
   formatHoursToHM,
   getPrinterSpec,
   PAINTING_PRESETS,
-  PRINTER_LIST,
   SALES_CHANNEL_LIST,
 } from '../services/pricingEngine';
 import { useErp } from '../services/storage';
@@ -33,6 +32,8 @@ const LOT_SHORTCUTS = [1, 5, 10, 20, 50];
 export const CalculadoraPage: React.FC = () => {
   const {
     data,
+    impressoras,
+    addImpressora,
     calcDraft,
     setCalcDraft,
     resetCalcDraft,
@@ -57,6 +58,13 @@ export const CalculadoraPage: React.FC = () => {
   const [comboClientInput, setComboClientInput] = useState('');
   const [showClearConfirm, setShowClearConfirm] = useState(false);
 
+  // Modal rápido para cadastrar nova impressora direto na calculadora
+  const [showAddPrinterModal, setShowAddPrinterModal] = useState(false);
+  const [newPrinterNome, setNewPrinterNome] = useState('');
+  const [newPrinterWatts, setNewPrinterWatts] = useState<number>(150);
+  const [newPrinterValor, setNewPrinterValor] = useState<number>(0);
+  const [newPrinterVida, setNewPrinterVida] = useState<number>(5000);
+
   const activeFilId = selectedFilId || data.estoque[0]?.id || '';
   const activeMatId = selectedMatId || data.materiaisDiretos[0]?.id || '';
 
@@ -77,13 +85,14 @@ export const CalculadoraPage: React.FC = () => {
         filamentos: calcDraft.filamentos,
         materiais: calcDraft.materiais,
         estoque: data.estoque,
+        impressoras,
       }),
-    [calcDraft, data.estoque]
+    [calcDraft, data.estoque, impressoras]
   );
 
   const comboSummary = useMemo(
-    () => calculateComboSummary(comboItems, calcDraft.canal, calcDraft.margem),
-    [comboItems, calcDraft.canal, calcDraft.margem]
+    () => calculateComboSummary(comboItems, calcDraft.canal, calcDraft.margem, impressoras),
+    [comboItems, calcDraft.canal, calcDraft.margem, impressoras]
   );
 
   const buildCurrentModelConfig = (): ModeloConfig => {
@@ -220,7 +229,7 @@ export const CalculadoraPage: React.FC = () => {
       notify('Adicione pelo menos um filamento antes de salvar o orçamento.', 'warning');
       return;
     }
-    const printer = getPrinterSpec(calcDraft.impressora);
+    const printer = getPrinterSpec(calcDraft.impressora, impressoras);
     const config = buildCurrentModelConfig();
     const novoOrc: Orcamento = {
       id: 'orc-' + Date.now(),
@@ -574,17 +583,33 @@ export const CalculadoraPage: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
               <div>
-                <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                  Impressora
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                    Impressora
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewPrinterNome('');
+                      setNewPrinterWatts(150);
+                      setNewPrinterValor(0);
+                      setNewPrinterVida(5000);
+                      setShowAddPrinterModal(true);
+                    }}
+                    className="text-[11px] font-semibold text-[var(--brand-primary)] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>Nova</span>
+                  </button>
+                </div>
                 <select
                   value={calcDraft.impressora}
                   onChange={(e) => setCalcDraft((p) => ({ ...p, impressora: e.target.value }))}
                   className="input-field w-full rounded-xl px-3 py-2 text-xs"
                 >
-                  {PRINTER_LIST.map((pr) => (
+                  {impressoras.map((pr) => (
                     <option key={pr.id} value={pr.id}>
-                      {pr.nome} ({pr.potenciaW}W · R$ {pr.depreciacaoHora.toFixed(2)}/h)
+                      {pr.nome} ({pr.potenciaW}W · R$ {(pr.depreciacaoHora || 0).toFixed(2)}/h)
                     </option>
                   ))}
                 </select>
@@ -1256,6 +1281,118 @@ export const CalculadoraPage: React.FC = () => {
               </button>
               <button type="submit" className="btn-brand px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer">
                 Salvar Combo em Orçamentos
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* MODAL RÁPIDO: NOVA IMPRESSORA */}
+      {showAddPrinterModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-[2px] p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!newPrinterNome.trim()) return;
+              const created = addImpressora({
+                nome: newPrinterNome.trim(),
+                potenciaW: newPrinterWatts,
+                valorMaquina: newPrinterValor,
+                vidaUtilH: newPrinterVida,
+              });
+              setCalcDraft((p) => ({ ...p, impressora: created.id }));
+              setShowAddPrinterModal(false);
+            }}
+            className="surface-card rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                Cadastrar Impressora
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowAddPrinterModal(false)}
+                className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+                  Nome *
+                </label>
+                <input
+                  type="text"
+                  value={newPrinterNome}
+                  onChange={(e) => setNewPrinterNome(e.target.value)}
+                  placeholder="Ex: Bambu Lab A1"
+                  required
+                  autoFocus
+                  className="input-field w-full rounded-xl px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+                  Potência (W)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  value={newPrinterWatts}
+                  onChange={(e) => setNewPrinterWatts(parseFloat(e.target.value) || 0)}
+                  className="input-field w-full rounded-xl px-3 py-2 text-xs tabular-nums"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+                  Valor (R$)
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min={0}
+                  value={newPrinterValor}
+                  onChange={(e) => setNewPrinterValor(parseFloat(e.target.value) || 0)}
+                  className="input-field w-full rounded-xl px-3 py-2 text-xs tabular-nums"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+                  Vida Útil (h)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  value={newPrinterVida}
+                  onChange={(e) => setNewPrinterVida(parseFloat(e.target.value) || 0)}
+                  className="input-field w-full rounded-xl px-3 py-2 text-xs tabular-nums"
+                />
+              </div>
+            </div>
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+              Desgaste automático:{' '}
+              <strong className="text-slate-800 dark:text-slate-200">
+                {formatCurrency(newPrinterVida > 0 ? newPrinterValor / newPrinterVida : 0)}/h
+              </strong>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowAddPrinterModal(false)}
+                className="px-4 py-2 rounded-lg text-xs font-medium border border-[var(--border-subtle)] text-slate-600 dark:text-slate-300 cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="btn-brand px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+              >
+                Adicionar
               </button>
             </div>
           </form>

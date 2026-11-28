@@ -39,7 +39,7 @@ import { PeriodFilterState } from '../types/erp';
 type FinanceSubTab = 'transacoes' | 'dre' | 'graficos';
 
 export const FinanceiroPage: React.FC = () => {
-  const { data, updateMonthClosing, resetMonthClosing, notify } = useErp();
+  const { data, brandColor, updateMonthClosing, resetMonthClosing, notify } = useErp();
 
   const now = new Date();
   const [subTab, setSubTab] = useState<FinanceSubTab>('transacoes');
@@ -112,7 +112,7 @@ export const FinanceiroPage: React.FC = () => {
   };
 
   const breakdownChartData = [
-    { name: 'Receita Bruta', valor: Number(summary.receitaBruta.toFixed(2)), fill: '#F97316' },
+    { name: 'Receita Bruta', valor: Number(summary.receitaBruta.toFixed(2)), fill: brandColor },
     { name: 'Taxas', valor: Number(summary.taxas.toFixed(2)), fill: '#EF4444' },
     { name: 'Custos (CPV)', valor: Number(summary.custos.toFixed(2)), fill: '#F59E0B' },
     { name: 'Lucro Líquido', valor: Number(Math.max(0, summary.lucroLiquido).toFixed(2)), fill: '#10B981' },
@@ -297,7 +297,7 @@ export const FinanceiroPage: React.FC = () => {
                         key={item.id}
                         className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
                       >
-                        <td className="py-3 pr-3">
+                        <td className="py-3 pr-3 whitespace-nowrap">
                           <div className="font-code font-semibold text-[var(--brand-primary)]">
                             {item.codigoOP || 'MANUAL'}
                           </div>
@@ -311,19 +311,19 @@ export const FinanceiroPage: React.FC = () => {
                         <td className="py-3 px-3 text-slate-600 dark:text-slate-300">
                           {item.cliente || 'Fechamento'}
                         </td>
-                        <td className="py-3 px-3 text-slate-600 dark:text-slate-300">
+                        <td className="py-3 px-3 text-slate-600 dark:text-slate-300 whitespace-nowrap">
                           {getChannelSpec(item.canal || 'pix').nomeCurto}
                         </td>
-                        <td className="py-3 px-3 text-right font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
+                        <td className="py-3 px-3 text-right font-semibold text-slate-900 dark:text-slate-100 tabular-nums whitespace-nowrap">
                           {formatCurrency(bruto)}
                         </td>
-                        <td className="py-3 px-3 text-right text-rose-600 dark:text-rose-400 tabular-nums">
+                        <td className="py-3 px-3 text-right text-rose-600 dark:text-rose-400 tabular-nums whitespace-nowrap">
                           - {formatCurrency(tax)}
                         </td>
-                        <td className="py-3 px-3 text-right text-amber-600 dark:text-amber-400 tabular-nums">
+                        <td className="py-3 px-3 text-right text-amber-600 dark:text-amber-400 tabular-nums whitespace-nowrap">
                           - {formatCurrency(cus)}
                         </td>
-                        <td className="py-3 pl-3 text-right tabular-nums">
+                        <td className="py-3 pl-3 text-right tabular-nums whitespace-nowrap">
                           <div
                             className={`font-semibold ${
                               luc >= 0
@@ -488,7 +488,7 @@ export const FinanceiroPage: React.FC = () => {
                         backgroundColor: 'var(--bg-surface)',
                       }}
                     />
-                    <Bar dataKey="receita" name="Receita" fill="#F97316" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="receita" name="Receita" fill={brandColor} radius={[6, 6, 0, 0]} />
                     <Bar dataKey="lucro" name="Lucro" fill="#10B981" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>

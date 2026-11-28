@@ -56,7 +56,47 @@ export interface MaterialUsado {
 }
 
 export type CanalVenda = 'pix' | 'shopee' | 'ml_classico' | 'ml_premium' | 'cartao';
-export type ImpressoraId = 'k1c' | 'hi' | 'kobra_x';
+export type ImpressoraId = 'k1c' | 'hi' | 'kobra_x' | string;
+
+export interface ImpressoraConfig {
+  id: string;
+  nome: string;
+  potenciaW: number;
+  valorMaquina: number;
+  vidaUtilH: number;
+  depreciacaoHora: number;
+  observacao?: string;
+  [key: string]: unknown;
+}
+
+export type ProposalThemeId = 'navy' | 'slate' | 'sage';
+
+export interface ProposalItem {
+  id: string;
+  nome: string;
+  descricao: string;
+  quantidade: number;
+  precoUnit: number;
+  custoUnit: number;
+  descontoTipo: 'valor' | 'pct';
+  descontoValor: number;
+  modeloId?: string | null;
+}
+
+export interface ProposalDetails {
+  clienteTelefone?: string;
+  clienteEmail?: string;
+  itens?: ProposalItem[];
+  formaEnvio?: string;
+  previsaoEntrega?: string;
+  validadeDias?: number;
+  freteValor?: number;
+  incluirFreteNoTotal?: boolean;
+  descontoGeralTipo?: 'valor' | 'pct';
+  descontoGeralValor?: number;
+  consideracoes?: string;
+  temaCor?: ProposalThemeId;
+}
 
 export interface ModeloConfig {
   nomePeca: string;
@@ -112,6 +152,7 @@ export interface Orcamento {
   opGeradaId: string | null;
   isCombo?: boolean;
   itensCombo?: ComboItem[];
+  proposta?: ProposalDetails;
   [key: string]: unknown;
 }
 
@@ -213,6 +254,7 @@ export interface ErpDataState {
   faturamento: FaturamentoItem[];
   historicoFalhas: HistoricoFalha[];
   catalogoProdutos: ProdutoModelo[];
+  impressoras?: ImpressoraConfig[];
   atualizadoEm: string;
 }
 
@@ -246,7 +288,8 @@ export type ActiveTab =
   | 'analises'
   | 'estoque'
   | 'materiais'
-  | 'modelos';
+  | 'modelos'
+  | 'impressoras';
 
 export interface CalcDraft {
   nome: string;

@@ -15,6 +15,7 @@ import {
   FaturamentoItem,
   FilamentoEstoque,
   HistoricoFalha,
+  ImpressoraConfig,
   KanbanStatus,
   MaterialDireto,
   Orcamento,
@@ -31,7 +32,13 @@ import {
   saveMainDocument,
   subscribeToMainDocument,
 } from './firebase';
-import { calculateChannelFee, getPrinterSpec } from './pricingEngine';
+import {
+  applyBrandColorToDocument,
+  loadSavedBrandColor,
+  saveBrandColor,
+} from './brandTheme';
+import { extractYearMonth } from './financeEngine';
+import { calculateChannelFee, DEFAULT_IMPRESSORAS, getPrinterSpec } from './pricingEngine';
 
 // Chaves exatas do localStorage (compatibilidade total com o ERP atual)
 const LS_KEYS = {
@@ -43,6 +50,7 @@ const LS_KEYS = {
   historicoFalhas: 'maves_falhas_v1',
   faturamento: 'maves_faturamento_v5',
   catalogoProdutos: 'maves_catalogo_produtos_v1',
+  impressoras: 'maves_impressoras_v1',
   calcDraft: 'maves_calc_rascunho_v1',
   theme: 'maves_erp_theme',
 };
@@ -98,6 +106,9 @@ function mirrorToLocalStorage(state: ErpDataState): void {
     localStorage.setItem(LS_KEYS.faturamento, JSON.stringify(state.faturamento));
     localStorage.setItem(LS_KEYS.historicoFalhas, JSON.stringify(state.historicoFalhas));
     localStorage.setItem(LS_KEYS.catalogoProdutos, JSON.stringify(state.catalogoProdutos));
+    if (state.impressoras && state.impressoras.length > 0) {
+      localStorage.setItem(LS_KEYS.impressoras, JSON.stringify(state.impressoras));
+    }
   } catch {
     // Ignore storage errors
   }
@@ -107,6 +118,7 @@ function loadInitialFromLocalStorage(): ErpDataState {
   const ordens = readLocalJson<OrdemProducao[]>(LS_KEYS.ordens, []).filter(
     (item) => item.id !== 'op-1' && item.id !== 'op-2'
   );
+  const storedPrinters = readLocalJson<ImpressoraConfig[]>(LS_KEYS.impressoras, []);
   return {
     listaPedidos: readLocalJson<PedidoInbox[]>(LS_KEYS.listaPedidos, []),
     estoque: readLocalJson<FilamentoEstoque[]>(LS_KEYS.estoque, []),
@@ -116,6 +128,7 @@ function loadInitialFromLocalStorage(): ErpDataState {
     faturamento: readLocalJson<FaturamentoItem[]>(LS_KEYS.faturamento, []),
     historicoFalhas: readLocalJson<HistoricoFalha[]>(LS_KEYS.historicoFalhas, []),
     catalogoProdutos: readLocalJson<ProdutoModelo[]>(LS_KEYS.catalogoProdutos, []),
+    impressoras: storedPrinters.length > 0 ? storedPrinters : DEFAULT_IMPRESSORAS,
     atualizadoEm: '',
   };
 }
@@ -160,10 +173,14 @@ function normalizeOrdensConcluidas(ordens: OrdemProducao[]): OrdemProducao[] {
     const lucroReal =
       op.lucroReal !== undefined ? op.lucroReal : valorTotal - taxas - custoReal;
 
+    const dataConclusao = op.dataConclusao || op.data || new Date().toLocaleDateString('pt-BR');
+    const mesConclusao =
+      extractYearMonth(op.dataConclusao || op.data, op.mesConclusao) || op.mesConclusao || '';
+
     return {
       ...op,
-      mesConclusao: op.mesConclusao || '2026-09',
-      dataConclusao: op.dataConclusao || op.data || new Date().toLocaleDateString('pt-BR'),
+      mesConclusao,
+      dataConclusao,
       taxas,
       custoReal,
       lucroReal,
@@ -209,6 +226,8 @@ interface ErpContextValue {
   setActiveTab: (tab: ActiveTab) => void;
   theme: 'light' | 'dark';
   setTheme: (theme: 'light' | 'dark') => void;
+  brandColor: string;
+  setBrandColor: (hex: string) => void;
   calcDraft: CalcDraft;
   setCalcDraft: React.Dispatch<React.SetStateAction<CalcDraft>>;
   resetCalcDraft: () => void;
@@ -239,8 +258,22 @@ interface ErpContextValue {
   deleteModelo: (id: string) => void;
   loadModeloToCalculator: (id: string) => void;
 
+  // Impressoras / Maquinários
+  impressoras: ImpressoraConfig[];
+  addImpressora: (input: {
+    nome: string;
+    potenciaW: number;
+    valorMaquina: number;
+    vidaUtilH: number;
+    depreciacaoHora?: number;
+    observacao?: string;
+  }) => ImpressoraConfig;
+  updateImpressora: (id: string, patch: Partial<ImpressoraConfig>) => void;
+  deleteImpressora: (id: string) => void;
+
   // Orçamentos
   addOrcamento: (orc: Orcamento) => void;
+  updateOrcamento: (id: string, patch: Partial<Orcamento>) => void;
   updateOrcamentoPrecoReal: (id: string, novoValorTotal: number) => void;
   updateOrcamentoStatus: (id: string, status: OrcamentoStatus) => void;
   deleteOrcamento: (id: string) => void;
@@ -297,6 +330,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return 'light';
     }
   });
+  const [brandColor, setBrandColorState] = useState<string>(() => loadSavedBrandColor());
   const [calcDraft, setCalcDraft] = useState<CalcDraft>(() => loadCalcDraft());
   const [comboItems, setComboItems] = useState<ComboItem[]>([]);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -323,11 +357,17 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, []);
 
+  const setBrandColor = useCallback((hex: string) => {
+    setBrandColorState(hex);
+    saveBrandColor(hex);
+  }, []);
+
   useEffect(() => {
     const root = document.documentElement;
     if (theme === 'dark') root.classList.add('dark');
     else root.classList.remove('dark');
-  }, [theme]);
+    applyBrandColorToDocument(brandColor, theme);
+  }, [theme, brandColor]);
 
   // Persiste rascunho da calculadora automaticamente
   useEffect(() => {
@@ -372,6 +412,12 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                     (m) => m && typeof m === 'object' && m.nomeModelo && m.config
                   )
                 : prev.catalogoProdutos,
+              impressoras:
+                Array.isArray(cloudData.impressoras) && cloudData.impressoras.length > 0
+                  ? cloudData.impressoras
+                  : prev.impressoras && prev.impressoras.length > 0
+                  ? prev.impressoras
+                  : DEFAULT_IMPRESSORAS,
               atualizadoEm: cloudData.atualizadoEm || prev.atualizadoEm || '',
             };
             mirrorToLocalStorage(nextState);
@@ -692,6 +738,84 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [commitMutation, notify]
   );
 
+  // ---------- IMPRESSORAS / MAQUINÁRIOS ----------
+  const impressoras =
+    data.impressoras && data.impressoras.length > 0 ? data.impressoras : DEFAULT_IMPRESSORAS;
+
+  const addImpressora = useCallback(
+    (input: {
+      nome: string;
+      potenciaW: number;
+      valorMaquina: number;
+      vidaUtilH: number;
+      depreciacaoHora?: number;
+      observacao?: string;
+    }): ImpressoraConfig => {
+      const vida = Math.max(1, Number(input.vidaUtilH) || 5000);
+      const valor = Math.max(0, Number(input.valorMaquina) || 0);
+      const depCalc =
+        typeof input.depreciacaoHora === 'number' && input.depreciacaoHora >= 0
+          ? input.depreciacaoHora
+          : Number((valor / vida).toFixed(4));
+      const nova: ImpressoraConfig = {
+        id: 'imp-' + Date.now(),
+        nome: input.nome.trim(),
+        potenciaW: Math.max(1, Number(input.potenciaW) || 150),
+        valorMaquina: valor,
+        vidaUtilH: vida,
+        depreciacaoHora: depCalc,
+        observacao: input.observacao?.trim() || '',
+      };
+      commitMutation((prev) => {
+        const base =
+          prev.impressoras && prev.impressoras.length > 0
+            ? prev.impressoras
+            : DEFAULT_IMPRESSORAS;
+        return {
+          ...prev,
+          impressoras: [...base, nova],
+        };
+      });
+      notify(`Impressora "${nova.nome}" cadastrada.`);
+      return nova;
+    },
+    [commitMutation, notify]
+  );
+
+  const updateImpressora = useCallback(
+    (id: string, patch: Partial<ImpressoraConfig>) => {
+      commitMutation((prev) => {
+        const base =
+          prev.impressoras && prev.impressoras.length > 0
+            ? prev.impressoras
+            : DEFAULT_IMPRESSORAS;
+        return {
+          ...prev,
+          impressoras: base.map((imp) => (imp.id === id ? { ...imp, ...patch } : imp)),
+        };
+      });
+      notify('Impressora atualizada.');
+    },
+    [commitMutation, notify]
+  );
+
+  const deleteImpressora = useCallback(
+    (id: string) => {
+      commitMutation((prev) => {
+        const base =
+          prev.impressoras && prev.impressoras.length > 0
+            ? prev.impressoras
+            : DEFAULT_IMPRESSORAS;
+        return {
+          ...prev,
+          impressoras: base.filter((imp) => imp.id !== id),
+        };
+      });
+      notify('Impressora removida.', 'info');
+    },
+    [commitMutation, notify]
+  );
+
   // ---------- ORÇAMENTOS ----------
   const addOrcamento = useCallback(
     (orc: Orcamento) => {
@@ -700,6 +824,17 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         orcamentos: [orc, ...prev.orcamentos],
       }));
       notify(`Orçamento ${orc.codigoORC} salvo.`);
+    },
+    [commitMutation, notify]
+  );
+
+  const updateOrcamento = useCallback(
+    (id: string, patch: Partial<Orcamento>) => {
+      commitMutation((prev) => ({
+        ...prev,
+        orcamentos: prev.orcamentos.map((o) => (o.id === id ? { ...o, ...patch } : o)),
+      }));
+      notify('Orçamento atualizado.');
     },
     [commitMutation, notify]
   );
@@ -918,7 +1053,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const op = dataRef.current.ordens.find((o) => o.id === opId);
       if (!op || gramas <= 0) return;
 
-      const printer = getPrinterSpec(op.impressora || 'k1c');
+      const printer = getPrinterSpec(op.impressora || 'k1c', dataRef.current.impressoras);
       const carretel = dataRef.current.estoque.find((c) => c.id === op.carretelId);
       const precoKg = carretel ? carretel.precoKg : 79.9;
       const custoFilamento = (gramas / 1000) * precoKg;
@@ -1034,7 +1169,9 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const updateMonthClosing = useCallback(
     (mes: string, receita: number, taxas: number, custos: number, pedidosCount: number) => {
       commitMutation((prev) => {
-        const remaining = prev.faturamento.filter((i) => i.mes !== mes);
+        const remaining = prev.faturamento.filter(
+          (i) => extractYearMonth(i.data, i.mes) !== mes
+        );
         if (receita > 0 || taxas > 0 || custos > 0) {
           remaining.unshift({
             id: `manual-${mes}`,
@@ -1060,7 +1197,10 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     (mes: string) => {
       commitMutation((prev) => ({
         ...prev,
-        faturamento: mes === 'todos' ? [] : prev.faturamento.filter((i) => i.mes !== mes),
+        faturamento:
+          mes === 'todos'
+            ? []
+            : prev.faturamento.filter((i) => extractYearMonth(i.data, i.mes) !== mes),
       }));
       notify('Lançamentos do período zerados.', 'info');
     },
@@ -1116,6 +1256,8 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setActiveTab,
         theme,
         setTheme,
+        brandColor,
+        setBrandColor,
         calcDraft,
         setCalcDraft,
         resetCalcDraft,
@@ -1137,7 +1279,12 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         saveModelo,
         deleteModelo,
         loadModeloToCalculator,
+        impressoras,
+        addImpressora,
+        updateImpressora,
+        deleteImpressora,
         addOrcamento,
+        updateOrcamento,
         updateOrcamentoPrecoReal,
         updateOrcamentoStatus,
         deleteOrcamento,
