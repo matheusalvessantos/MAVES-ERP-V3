@@ -1,0 +1,6 @@
+{
+  "name": "Maves Studio 3D ERP",
+  "description": "Sistema ERP moderno para gestão de impressão 3D, composição de preços, orçamentos, chão de fábrica, inventário e controle financeiro da Maves Studio 3D.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

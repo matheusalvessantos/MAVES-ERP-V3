@@ -1,0 +1,133 @@
+/* ==========================================================================
+   MAVES STUDIO 3D — THEME & BRAND PALETTE
+   Altere apenas as 4 variáveis --brand-* abaixo para trocar a cor do ERP todo.
+   ========================================================================== */
+
+:root {
+  /* Paleta Primária (altere estas 4 linhas para mudar a identidade inteira) */
+  --brand-primary: #F97316;
+  --brand-hover: #EA580C;
+  --brand-soft: #FFF7ED;
+  --brand-border: #FED7AA;
+
+  /* Superfícies — Modo Claro (Padrão) */
+  --bg-canvas: #F8FAFC;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F1F5F9;
+  --bg-elevated: #FFFFFF;
+  --border-subtle: #E2E8F0;
+  --border-strong: #CBD5E1;
+
+  /* Tipografia — Modo Claro */
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+
+  /* Sombras sutis */
+  --shadow-card: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+  --shadow-modal: 0 20px 40px -12px rgba(15, 23, 42, 0.16);
+}
+
+.dark {
+  /* Paleta Primária no Modo Escuro */
+  --brand-primary: #F97316;
+  --brand-hover: #FB923C;
+  --brand-soft: rgba(249, 115, 22, 0.14);
+  --brand-border: rgba(249, 115, 22, 0.32);
+
+  /* Superfícies — Modo Escuro */
+  --bg-canvas: #0B1120;
+  --bg-surface: #111827;
+  --bg-subtle: #1E293B;
+  --bg-elevated: #162032;
+  --border-subtle: #1F2937;
+  --border-strong: #334155;
+
+  /* Tipografia — Modo Escuro */
+  --text-primary: #F8FAFC;
+  --text-secondary: #CBD5E1;
+  --text-muted: #94A3B8;
+
+  /* Sombras sutis */
+  --shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.35);
+  --shadow-modal: 0 24px 48px -12px rgba(0, 0, 0, 0.6);
+}
+
+/* Tipografia global */
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+.font-code {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Controles nativos */
+input[type='range'] {
+  accent-color: var(--brand-primary);
+}
+
+/* Scrollbar discreta */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* Utilitários semânticos ligados às variáveis do tema */
+.btn-brand {
+  background-color: var(--brand-primary);
+  color: #ffffff;
+  transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1), transform 120ms ease;
+}
+
+.btn-brand:hover:not(:disabled) {
+  background-color: var(--brand-hover);
+}
+
+.btn-brand:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.surface-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+}
+
+.surface-subtle {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+.input-field {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.input-field:focus {
+  outline: none;
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 3px var(--brand-soft);
+}
