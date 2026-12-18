@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Building2,
+  Check,
   ChevronDown,
   ChevronUp,
+  Copy,
   Download,
   FileDown,
   Image as ImageIcon,
@@ -22,6 +24,7 @@ import {
   computeItemSubtotal,
   computeProposalTotals,
   computeValidityDateBR,
+  copyProposalAsImage,
   exportProposalAsPdf,
   exportProposalAsPng,
   IssuerProfile,
@@ -154,7 +157,8 @@ export const QuoteProposalModal: React.FC<QuoteProposalModalProps> = ({
   const [consideracoes, setConsideracoes] = useState('');
   const [temaCor, setTemaCor] = useState<ProposalThemeId>('navy');
 
-  const [exporting, setExporting] = useState<'pdf' | 'png' | null>(null);
+  const [exporting, setExporting] = useState<'pdf' | 'png' | 'copy' | null>(null);
+  const [copiedRecently, setCopiedRecently] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -408,6 +412,26 @@ export const QuoteProposalModal: React.FC<QuoteProposalModalProps> = ({
     }
   };
 
+  const handleCopyImage = async () => {
+    setExporting('copy');
+    try {
+      await copyProposalAsImage(proposalDoc, issuer);
+      setCopiedRecently(true);
+      notify('Imagem copiada! Agora é só colar direto no WhatsApp (Ctrl+V).');
+      setTimeout(() => setCopiedRecently(false), 2500);
+    } catch (err) {
+      const isUnsupported = err instanceof Error && err.message === 'UNSUPPORTED_CLIPBOARD';
+      notify(
+        isUnsupported
+          ? 'Seu navegador não permite copiar imagem diretamente. Use "Baixar Imagem".'
+          : 'Não foi possível copiar a imagem automaticamente. Verifique a permissão da área de transferência ou use "Baixar Imagem".',
+        'warning'
+      );
+    } finally {
+      setExporting(null);
+    }
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-[2px] p-2 sm:p-4"
@@ -422,11 +446,35 @@ export const QuoteProposalModal: React.FC<QuoteProposalModalProps> = ({
               {initialQuote ? `Proposta Comercial · ${codigoORC}` : 'Novo Orçamento e Proposta'}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Monte os itens à esquerda e visualize a proposta em tempo real para exportar em PDF ou imagem PNG.
+              Monte os itens à esquerda e visualize a proposta em tempo real para copiar ou exportar em PDF/PNG.
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleCopyImage()}
+              disabled={exporting !== null}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors ${
+                copiedRecently
+                  ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
+                  : 'border-[var(--border-subtle)] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
+              }`}
+              title="Copiar imagem do orçamento para colar no WhatsApp"
+            >
+              {copiedRecently ? (
+                <Check className="w-3.5 h-3.5" />
+              ) : (
+                <Copy className="w-3.5 h-3.5" />
+              )}
+              <span>
+                {exporting === 'copy'
+                  ? 'Copiando...'
+                  : copiedRecently
+                  ? 'Imagem Copiada!'
+                  : 'Copiar Imagem'}
+              </span>
+            </button>
             <button
               type="button"
               onClick={() => void handleExportPng()}

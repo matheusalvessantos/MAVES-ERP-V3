@@ -613,17 +613,44 @@ function triggerDownload(blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
-export async function exportProposalAsPng(
+async function renderProposalPngBlob(
   doc: ProposalDocumentData,
   issuer: IssuerProfile
-): Promise<void> {
+): Promise<Blob> {
   const canvas = await renderProposalToCanvas(doc, issuer);
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob((b) => resolve(b), 'image/png', 1)
   );
   if (!blob) throw new Error('Falha ao gerar imagem PNG');
+  return blob;
+}
+
+export async function exportProposalAsPng(
+  doc: ProposalDocumentData,
+  issuer: IssuerProfile
+): Promise<void> {
+  const blob = await renderProposalPngBlob(doc, issuer);
   const name = safeFileName(`Orcamento_${doc.codigoORC || 'Maves'}_${doc.clienteNome || 'Cliente'}`);
   triggerDownload(blob, `${name}.png`);
+}
+
+export async function copyProposalAsImage(
+  doc: ProposalDocumentData,
+  issuer: IssuerProfile
+): Promise<void> {
+  if (typeof navigator === 'undefined' || !navigator.clipboard || typeof ClipboardItem === 'undefined') {
+    throw new Error('UNSUPPORTED_CLIPBOARD');
+  }
+
+  // Passar a Promise<Blob> direto no ClipboardItem preserva a ativação do clique
+  // em Safari/Chrome durante o render assíncrono do canvas.
+  const blobPromise = renderProposalPngBlob(doc, issuer);
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })]);
+  } catch {
+    const resolvedBlob = await blobPromise;
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': resolvedBlob })]);
+  }
 }
 
 /**

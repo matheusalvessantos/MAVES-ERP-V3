@@ -216,6 +216,10 @@ export interface NewMaterialDiretoInput {
   nome: string;
   categoria: string;
   custoUnitario: number;
+  qtdTotal?: number;
+  qtdAtual?: number;
+  estoqueMinimo?: number;
+  unidade?: string;
 }
 
 interface ErpContextValue {
@@ -981,6 +985,28 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           );
         }
 
+        // Debita insumos diretos do estoque (quando o insumo possui quantidade controlada)
+        let nextMateriais = [...prev.materiaisDiretos];
+        if (op.materiaisUsados && op.materiaisUsados.length > 0) {
+          for (const mU of op.materiaisUsados) {
+            const qtdUsada = Math.max(0, Number(mU.qtd) || 0);
+            if (qtdUsada <= 0) continue;
+            nextMateriais = nextMateriais.map((mat) => {
+              const matchesId = Boolean(mU.materialId && mat.id === mU.materialId);
+              const matchesName =
+                !mU.materialId &&
+                Boolean(mU.nome) &&
+                mat.nome?.trim().toLowerCase() === mU.nome.trim().toLowerCase();
+              if (!matchesId && !matchesName) return mat;
+              if (typeof mat.qtdAtual !== 'number') return mat;
+              return {
+                ...mat,
+                qtdAtual: Math.max(0, Number((mat.qtdAtual - qtdUsada).toFixed(2))),
+              };
+            });
+          }
+        }
+
         const nextOrdens = prev.ordens.map((item) =>
           item.id === id
             ? {
@@ -1025,6 +1051,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return {
           ...prev,
           estoque: nextEstoque,
+          materiaisDiretos: nextMateriais,
           ordens: nextOrdens,
           faturamento: [novoFat, ...prev.faturamento],
           orcamentos: nextOrcamentos,

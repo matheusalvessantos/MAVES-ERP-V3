@@ -36,6 +36,10 @@ export interface MaterialDireto {
   nome: string;
   categoria: string;
   custoUnitario: number;
+  qtdTotal?: number;
+  qtdAtual?: number;
+  estoqueMinimo?: number;
+  unidade?: string;
   [key: string]: unknown;
 }
 
